@@ -750,6 +750,27 @@ def check_theorems_2_and_3(bases3, bases4):
     assert ranks_m3 == {0: 26, 1: 26, 2: 26, 3: 25, 5: 24}
     assert dims_m3 == {0: 6, 1: 6, 2: 6, 3: 7, 5: 8}
     assert case_data[0]["binding"] == 2268 and case_data[1]["binding"] == 1076
+    # Upgrade "dim == 6" to "kernel == exact Theorem 2 rigid family" for k in {0, 1, 2}:
+    # The 6 unconditionally linearly independent basis operators spanning {Y_+ x rho_+^3 + Y_- x rho_-^3 :
+    # Y_+|_{phi^perp}=0, Y_-|_{(phi^sigma)^perp}=0} have Pauli coords (v_d, e_d) at neg=0 and (sigma(v_d), e_d) at neg=7.
+    for item in case_data[:3]:
+        exps = item["exps"]  # (1, v_x, v_y, v_z) in Q(sqrt2)
+        basis6 = []
+        for idx_p in (1, 2, 3):
+            vec_p = [Q0] * 32
+            vec_p[0] = exps[idx_p]
+            vec_p[idx_p] = Q1
+            basis6.append(tuple(vec_p))
+            vec_m = [Q0] * 32
+            vx_sig = (exps[idx_p][0], -exps[idx_p][1])  # Galois conjugate sigma(a + b*sqrt2) = a - b*sqrt2
+            vec_m[28 + 0] = vx_sig
+            vec_m[28 + idx_p] = Q1
+            basis6.append(tuple(vec_m))
+        assert rank_q_sqrt2(basis6) == 6
+        for row in item["rows"]:
+            qrow = tuple((Fraction(x[0]), Fraction(x[1])) for x in row)
+            for bvec in basis6:
+                assert q_dot(qrow, bvec) == Q0
 
     # 2. Check m=2 reserve threshold fails already at k=0 (dim 7) and k=1 (dim 8) over all 1,080 states
     ranks_m2 = {}
@@ -826,7 +847,7 @@ def check_theorems_2_and_3(bases3, bases4):
         vb, vo = inner(base, v), inner(ortho, v)
         return (diag * abs(vb) ** 2 + 2.0 * (cross * vb.conjugate() * vo).real).real
 
-    # 4a. Direct 4-qubit state-vector verification of stabilizer test states |tau_dir(c)>, |tau_mir(c)>
+    # 4a. Direct 4-qubit state-vector verification of stabilizer test states |tau_dir(q)>, |tau_mir(q)>
     # for U = T^dag H (n=1, k=1, j=1, m=3): qubits (0:data, 1:gadget anc, 2:ratio, 3:suppressor).
     def apply_4q_h(st, q):
         out = list(st)
