@@ -467,13 +467,14 @@ def check_theorem_1(bases2, bases3, bases4):
     assert len(verts2) == 8 and len(orbits2) == 1
     facets2 = count_minimal_facets(2, moms2, verts2)
     assert facets2 == 6
-    # Verify combinatorial cube at m=2 (each of the 8 vertices is tight on 3 of the 6 non-redundant facets)
+    # Verify combinatorial cube at m=2 (6 facets each with 4 vertices; 8 vertices each on 3 facets)
     nonred2 = []
     for c in moms2:
         if all(x == Q0 for x in c):
             continue
         tv = [v for v in verts2 if q_add(Q1, q_dot(c, v)) == Q0]
         if len(tv) >= 3 and rank_q_sqrt2([[q_sub(u[i], tv[0][i]) for i in range(3)] for u in tv[1:]]) == 2:
+            assert len(tv) == 4
             nonred2.append(c)
     assert len(nonred2) == 6
     for v in verts2:
@@ -494,11 +495,13 @@ def check_theorem_1(bases2, bases3, bases4):
     e2 = tuple(q_sub(a, b) for a, b in zip((q_neg(Q_SQRT2), q_neg(h_s2), Q1), (h_s2, Q_SQRT2, Q1)))
     assert q_dot(e1, e2) == Q0 and q_dot(e1, e1) == Q1 and q_dot(e2, e2) == (Fraction(9), F0)
 
-    # t = 3 exact DD
+    # t = 3 exact DD (plus independent reversed-order insertion cross-check)
     tot3, moms3 = a_moments_from_stabilizers(3, bases3)
     assert tot3 == 1080 and len(moms3) == 89
     assert (Q0,) * 7 in moms3  # trivial zero functional
     verts3 = double_description_exact(3, moms3)
+    verts3_rev = double_description_exact(3, list(reversed(moms3)))
+    assert set(verts3) == set(verts3_rev)
     orbits3 = classify_bt_orbits(3, verts3)
     orbit_sizes = sorted(len(m) for m in orbits3.values())
     assert len(verts3) == 176 and len(orbits3) == 8
