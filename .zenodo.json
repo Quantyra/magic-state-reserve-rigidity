@@ -22,7 +22,17 @@
   ],
   "related_identifiers": [
     {
+      "identifier": "10.48550/arXiv.quant-ph/0403025",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
       "identifier": "10.48550/arXiv.1807.10296",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.1905.05374",
       "scheme": "doi",
       "relation": "references"
     },

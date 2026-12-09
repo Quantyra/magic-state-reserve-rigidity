@@ -726,6 +726,7 @@ def check_theorems_2_and_3(bases3, bases4):
         b = 1 << q
         return [st[x ^ b] for x in range(16)]
 
+    worst = 0.0
     for mirror in (False, True):
         for c in range(4):
             st = [0j] * 16
@@ -754,11 +755,12 @@ def check_theorems_2_and_3(bases3, bases4):
             am = (hp, hm, hm) if mirror else (hm, hp, hp)
             vp_exp = [(ap[0] * phi[q] + ic * ap[1] * ux[q]) * ap[2] / 2.0 for q in range(2)]
             vm_exp = [(am[0] * phip[q] + ic * am[1] * uxp[q]) * am[2] / 2.0 for q in range(2)]
-            assert max(abs(a - b) for a, b in zip(proj_p, vp_exp)) < 1e-12
-            assert max(abs(a - b) for a, b in zip(proj_m, vm_exp)) < 1e-12
+            err_p = max(abs(a - b) for a, b in zip(proj_p, vp_exp))
+            err_m = max(abs(a - b) for a, b in zip(proj_m, vm_exp))
+            assert err_p < 1e-12 and err_m < 1e-12
+            worst = max(worst, err_p, err_m)
 
     # 4b. Cross-term quadratic-form test-state identity (floating point, 400 random cases, j=1,2)
-    worst = 0.0
     for j in (1, 2):
         for mirror in (False, True):
             for trial in range(100):
