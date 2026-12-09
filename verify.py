@@ -312,7 +312,7 @@ def a_moments_from_stabilizers(t, bases):
     return tot, sorted(moms)
 
 
-def double_description_exact(t, moms):
+def double_description_exact(t, moms, presort=True):
     dim = (1 << t) - 1
     bounds = [Q1 if (m.bit_count() % 2 == 0) else Q_SQRT2 for m in range(1, dim + 1)]
     box_ineqs = []
@@ -334,7 +334,8 @@ def double_description_exact(t, moms):
     seen_ineq = set(box_ineqs)
     seen_ineq.add(tuple(Q0 for _ in range(dim)))
     extra = [m for m in moms if m not in seen_ineq]
-    extra.sort(key=lambda m: -sum(x[0] * x[0] + 2 * x[1] * x[1] for x in m))
+    if presort:
+        extra.sort(key=lambda m: -sum(x[0] * x[0] + 2 * x[1] * x[1] for x in m))
 
     n_ineqs = len(box_ineqs)
     for m in extra:
@@ -457,7 +458,7 @@ def check_theorem_1(bases2, bases3, bases4):
     assert tot2 == 60 and len(moms2) == 13
     assert (Q0, Q0, Q0) in moms2  # trivial zero functional
     verts2 = double_description_exact(2, moms2)
-    verts2_rev = double_description_exact(2, list(reversed(moms2)))
+    verts2_rev = double_description_exact(2, list(reversed(moms2)), presort=False)
     assert set(verts2) == set(verts2_rev)
     orbits2 = classify_bt_orbits(2, verts2)
     assert len(verts2) == 8 and len(orbits2) == 1
@@ -496,7 +497,7 @@ def check_theorem_1(bases2, bases3, bases4):
     assert tot3 == 1080 and len(moms3) == 89
     assert (Q0,) * 7 in moms3  # trivial zero functional
     verts3 = double_description_exact(3, moms3)
-    verts3_rev = double_description_exact(3, list(reversed(moms3)))
+    verts3_rev = double_description_exact(3, list(reversed(moms3)), presort=False)
     assert set(verts3) == set(verts3_rev)
     orbits3 = classify_bt_orbits(3, verts3)
     orbit_sizes = sorted(len(m) for m in orbits3.values())
