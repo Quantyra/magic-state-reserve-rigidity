@@ -249,6 +249,7 @@ def dephased_rows(n_data, m, bases=None):
     """Yield (pauli_dict, rows) for all stabilizer states on n_data + m qubits.
     rows[d][neg] = (p, q) represents 2^m * 2^ceil(m/2) * Tr(sigma * (P_d (x) rho_a)).
     """
+    assert n_data in (0, 1), "dephased_rows supports n_data in {0, 1}"
     n = n_data + m
     nmask = (1 << n) - 1
     rmask = (1 << m) - 1
@@ -422,6 +423,22 @@ def classify_bt_orbits(t, verts):
 # Theorem 1: Static Lambda_t^diag DD (t=2,3), full Lambda_3 dim 39, all-t gamma_t
 # ---------------------------------------------------------------------------
 
+def count_minimal_facets(m, moms, verts):
+    """Count distinct non-redundant facets (tight on a (dim-1)-dimensional face)."""
+    dim = (1 << m) - 1
+    nonred = 0
+    for c in moms:
+        if all(x == Q0 for x in c):
+            continue
+        tight_verts = [v for v in verts if q_add(Q1, q_dot(c, v)) == Q0]
+        if len(tight_verts) >= dim:
+            base = tight_verts[0]
+            diffs = [[q_sub(u[i], base[i]) for i in range(dim)] for u in tight_verts[1:]]
+            if rank_q_sqrt2(diffs) == dim - 1:
+                nonred += 1
+    return nonred
+
+
 def check_theorem_1(bases2, bases3, bases4):
     # t = 2 exact DD
     tot2, moms2 = a_moments_from_stabilizers(2, bases2)
@@ -429,6 +446,8 @@ def check_theorem_1(bases2, bases3, bases4):
     verts2 = double_description_exact(2, moms2)
     orbits2 = classify_bt_orbits(2, verts2)
     assert len(verts2) == 8 and len(orbits2) == 1
+    facets2 = count_minimal_facets(2, moms2, verts2)
+    assert facets2 == 6
     ones2 = (Q1, Q1, Q1)
     bind2 = [m for m in moms2 if q_add(Q1, q_dot(m, ones2)) == Q0]
     assert len(bind2) == 1 and rank_q_sqrt2(bind2) == 1  # dim F_2 = 2
@@ -443,6 +462,8 @@ def check_theorem_1(bases2, bases3, bases4):
     orbit_sizes = sorted(len(m) for m in orbits3.values())
     assert len(verts3) == 176 and len(orbits3) == 8
     assert orbit_sizes == [8, 12, 12, 24, 24, 24, 24, 48]
+    facets3 = count_minimal_facets(3, moms3, verts3)
+    assert facets3 == 28
 
     denoms = set()
     odd_orbits = odd_verts = 0
@@ -452,7 +473,8 @@ def check_theorem_1(bases2, bases3, bases4):
         if any((d & (d - 1)) != 0 for d in ds):
             odd_orbits += 1
             odd_verts += len(mems)
-    assert {3, 7, 11}.issubset(denoms) and odd_orbits == 4 and odd_verts == 104
+    assert {d for d in denoms if (d & (d - 1)) != 0} == {3, 7, 11}
+    assert odd_orbits == 4 and odd_verts == 104
 
     ones3 = tuple(Q1 for _ in range(7))
     bind3 = [m for m in moms3 if q_add(Q1, q_dot(m, ones3)) == Q0]
@@ -507,8 +529,8 @@ def check_theorem_1(bases2, bases3, bases4):
             assert gp == (F0, Fraction(17, 24))
             assert q_mul(gp, gp) == (g4_sq, F0)
 
-    print("[PASS] Theorem 1: exact DD Lambda_2^diag (8 verts, 1 orbit, dim F_2=2) & "
-          "Lambda_3^diag (89 facets, 176 verts, 8 orbits, odd primes {3,7,11} in 104/176 verts); "
+    print("[PASS] Theorem 1: exact DD Lambda_2^diag (13 functionals -> 6 facets, 8 verts, 1 orbit, dim F_2=2) & "
+          "Lambda_3^diag (89 functionals -> 28 facets, 176 verts, 8 orbits, exact odd primes {3,7,11} in 104/176 verts); "
           "full Lambda_3 face dim = 39 (rank 24/63); t=3,4 exact gamma_3=5*sqrt2/7, gamma_4=17*sqrt2/24")
 
 
@@ -636,6 +658,66 @@ def check_theorems_2_and_3(bases3, bases4):
         vb, vo = inner(base, v), inner(ortho, v)
         return (diag * abs(vb) ** 2 + 2.0 * (cross * vb.conjugate() * vo).real).real
 
+    # 4a. Direct 4-qubit state-vector verification of stabilizer test states |tau_dir(c)>, |tau_mir(c)>
+    # for U = T^dag H (n=1, k=1, j=1, m=3): qubits (0:data, 1:gadget anc, 2:ratio, 3:suppressor).
+    def apply_4q_h(st, q):
+        out = list(st)
+        b = 1 << q
+        for x in range(16):
+            if not (x & b):
+                u, w = st[x], st[x | b]
+                out[x] = (u + w) / sq2
+                out[x | b] = (u - w) / sq2
+        return out
+
+    def apply_4q_cx(st, c, t):
+        out = list(st)
+        cb, tb = 1 << c, 1 << t
+        for x in range(16):
+            if x & cb:
+                out[x] = st[x ^ tb]
+        return out
+
+    def apply_4q_phase(st, q, ph):
+        b = 1 << q
+        return [a * ph if (x & b) else a for x, a in enumerate(st)]
+
+    def apply_4q_x(st, q):
+        b = 1 << q
+        return [st[x ^ b] for x in range(16)]
+
+    for mirror in (False, True):
+        for c in range(4):
+            st = [0j] * 16
+            st[0] = 1.0 + 0j
+            st = apply_4q_h(st, 0)
+            st = apply_4q_phase(st, 0, 1j ** c)
+            st = apply_4q_cx(st, 0, 2)
+            if not mirror:
+                st = apply_4q_x(st, 2)
+            st = apply_4q_h(st, 2)
+            if mirror:
+                st = apply_4q_x(st, 3)
+            st = apply_4q_h(st, 3)
+            # Apply G_U = CNOT(0 -> 1) * H_0 on data q0 and gadget ancilla q1
+            st = apply_4q_h(st, 0)
+            st = apply_4q_cx(st, 0, 1)
+            proj_p = [0j, 0j]
+            proj_m = [0j, 0j]
+            for x in range(16):
+                q0 = x & 1
+                r1, r2, r3 = (x >> 1) & 1, (x >> 2) & 1, (x >> 3) & 1
+                proj_p[q0] += (ket_t[r1] * ket_t[r2] * ket_t[r3]).conjugate() * st[x]
+                proj_m[q0] += (ket_tp[r1] * ket_tp[r2] * ket_tp[r3]).conjugate() * st[x]
+            ic = 1j ** c
+            ap = (gp, gm, gm) if mirror else (gm, gp, gp)
+            am = (hp, hm, hm) if mirror else (hm, hp, hp)
+            vp_exp = [(ap[0] * phi[q] + ic * ap[1] * ux[q]) * ap[2] / 2.0 for q in range(2)]
+            vm_exp = [(am[0] * phip[q] + ic * am[1] * uxp[q]) * am[2] / 2.0 for q in range(2)]
+            assert max(abs(a - b) for a, b in zip(proj_p, vp_exp)) < 1e-12
+            assert max(abs(a - b) for a, b in zip(proj_m, vm_exp)) < 1e-12
+
+    # 4b. Cross-term quadratic-form test-state identity (floating point, 400 random cases, j=1,2)
     worst = 0.0
     for j in (1, 2):
         for mirror in (False, True):
@@ -664,8 +746,8 @@ def check_theorems_2_and_3(bases3, bases4):
     print("[PASS] Theorems 2 & 3: n=1, m=3 exact solution dims by T-count = "
           f"{dims_m3} (rigid=6 for k<=2, breaks to 7 at k=3, 8 at k=5); "
           f"m=2 fails already at k=0,1 ({dims_m2}); exact cross-term feasible square "
-          "|(Re e, Im e)|_inf <= (5*sqrt2-7)/2 = 0.035534; 400 random cross-term identities "
-          f"match to {worst:.2e}")
+          "|(Re e, Im e)|_inf <= (5*sqrt2-7)/2 = 0.035534; explicit 4q Clifford test-state projections & "
+          f"400 random cross-term identities match to {worst:.2e}")
 
 
 def main():
