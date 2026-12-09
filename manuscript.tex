@@ -1,0 +1,248 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[hmargin=0.88in,vmargin=0.84in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Reserve Rigidity of Magic-State Lambda-Polytopes under Adaptive Clifford-Gadget Computation},
+  pdfauthor={Daniel Fredriksen}
+}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\STAB}{\mathrm{STAB}}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\braket}[2]{\langle #1\vert #2\rangle}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Gal}{\operatorname{Gal}}
+
+\title{\vspace{-0.32in}Reserve Rigidity of Magic-State $\Lambda$-Polytopes\\under Adaptive Clifford-Gadget Computation}
+\author{Daniel Fredriksen\\{\small Quantyra Inc.}\\
+{\small\href{https://orcid.org/0009-0002-9123-7435}{ORCID 0009-0002-9123-7435}}}
+\date{December 8, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.45\baselineskip}
+
+\begin{abstract}
+In the $\Lambda$-polytope hidden-variable model of Zurel, Okay, and Raussendorf, every $N$-qubit quantum state admits a convex decomposition into elements of the polar dual $\Lambda_N$ of the stabilizer polytope. We determine the exact face geometry of $\Lambda_N$ along magic-state tensor powers $\rho_+^{\otimes m}$ and along intermediate states $\ket{\varphi}\bra{\varphi}\otimes\rho_+^{\otimes m}$ of adaptive Clifford+$T$ gadget computations. First, exact $\Q(\sqrt2)$ Double Description enumerates all vertices of the $A$-dephased slices $\Lambda_2^{\mathrm{diag}}$ ($8$ vertices, $1$ $B_2$-orbit, $2$-dimensional face at $\rho_+^{\otimes 2}$) and $\Lambda_3^{\mathrm{diag}}$ ($89$ facets, $176$ vertices, $8$ $B_3$-orbits, with odd-prime denominators $\{3,7,11\}$ in $104$ vertices); in full $\Lambda_3$, the minimal face through $\rho_+^{\otimes 3}$ has dimension $39$, while for every $m\ge 3$ its $A$-dephased image collapses to a $1$-dimensional segment joining $\rho_+^{\otimes m}$ and $\rho_-^{\otimes m}$ with exact endpoint parameter $\gamma_m\le 1+2/((\sqrt2+1)^{2m}-1)$ (attained at $\gamma_3=5\sqrt2/7$ and $\gamma_4=17\sqrt2/24$). Second, we prove \emph{reserve rigidity}: for any $n$-qubit state $\varphi=U\ket{0^n}$ prepared by a Clifford+$T$ circuit of $T$-count $k$ and any reserve $m\ge\max(3,k+1)$, every component $Y\in\Lambda_{n+m}$ supported in a convex decomposition of $\ket{\varphi}\bra{\varphi}\otimes\rho_+^{\otimes m}$ dephases on the reserve to $Y_+\otimes\rho_+^{\otimes m}+Y_-\otimes\rho_-^{\otimes m}$ with $Y_+=\alpha\ket{\varphi}\bra{\varphi}+\ket{\varphi}\bra{\eta}+\ket{\eta}\bra{\varphi}$ and $Y_-=\beta\ket{\varphi^\sigma}\bra{\varphi^\sigma}+\ket{\varphi^\sigma}\bra{\eta'}+\ket{\eta'}\bra{\varphi^\sigma}$ ($\eta\perp\varphi$, $\eta'\perp\varphi^\sigma$, $\alpha+\beta=1$), defining a dephased face of exact affine dimension $2^{n+2}-3$. Third, whenever $m\ge k+2j$, the cross terms decay exponentially as $\|\eta\|,\|\eta'\|\le 2^{n/2}/(\sqrt2((1+\sqrt2)^j-(1+\sqrt2)^{-j}))$ (though nonzero cross terms occur: at $n=1,m=3,\varphi=\ket{0}$, the feasible slice is the exact square $|\operatorname{Re}e|,|\operatorname{Im}e|\le (5\sqrt2-7)/2$), forcing every supported component to return the gadget-continuation bias $\alpha p+\beta\sigma(p)$ up to exponentially small error. Exact enumeration over all $1{,}080$ three-qubit and $36{,}720$ four-qubit stabilizer states verifies sharpness of both $m\ge 3$ and $m\ge k+1$. Ordinary $\mathrm{BPP}$ versus $\mathrm{BQP}$ remains open.
+\end{abstract}
+
+\section{Introduction and notation}
+Zurel, Okay, and Raussendorf~\cite{zor20} introduced a hidden-variable model for universal quantum computation with magic states on qubits in which every $N$-qubit density operator is represented as a probability distribution over the polar dual of the stabilizer polytope,
+\begin{equation}\label{eq:lambda}
+\Lambda_N := \bigl\{X\in\mathrm{Herm}(\C^{2^N}) : \Tr(X)=1,\ \Tr(X\sigma)\ge 0\ \text{for all } \sigma\in\STAB_N\bigr\},
+\end{equation}
+where $\STAB_N$ denotes the set of pure $N$-qubit stabilizer projectors. Subsequent work studied extremal vertices of $\Lambda_N$~\cite{ozr21,io23,zorh24}, showed that tracking a hidden state requires only $2N^2+O(N)$ classical bits~\cite{zor24}, and introduced Jordan--Wigner subpolytopes~\cite{zor25}. Because the state label itself is short, the computational cost of sampling from the $\Lambda$-polytope model resides in evaluating the update and readout functions on supported components.
+
+Here we analyze the facial structure of $\Lambda_{n+m}$ directly at the states encountered during a Clifford+$T$ computation fed by magic states $\rho_+=\ket{T}\bra{T}$. Let $A=(X+Y)/\sqrt2=e^{-i\pi/4}SX$, a Hermitian single-qubit Clifford involution ($A^2=I$), so that
+\[
+\rho_+ = \ket{T}\bra{T} = \frac{I+A}{2},\qquad \rho_- = Z\rho_+ Z = \ket{T^\perp}\bra{T^\perp} = \frac{I-A}{2},
+\]
+with $\ket{T}=(\ket{0}+e^{i\pi/4}\ket{1})/\sqrt2$ and $\ket{T^\perp}=Z\ket{T}$. For a sign string $a\in\{\pm\}^m$, write $\rho_a=\bigotimes_{r=1}^m\rho_{a_r}$; call $a$ \emph{mixed} if $a\notin\{+^m,-^m\}$. Define the reserve $A$-dephasing channel
+\[
+\mathcal{D}_A(Y) := 2^{-m}\sum_{S\subseteq[m]} (I_n\otimes A_S)\, Y\, (I_n\otimes A_S), \qquad A_S = \bigotimes_{r\in S} A_r.
+\]
+Since each $A_S$ is Clifford, $\mathcal{D}_A$ maps $\Lambda_{n+m}$ into its reserve-$A$-diagonal slice, and at $n=0$ into $\Lambda_m^{\mathrm{diag}} := \{X\in\Lambda_m : [X,A_r]=0\ \forall r\in[m]\}$. We parameterize $X\in\Lambda_m^{\mathrm{diag}}$ equivalently by its $T$-basis quasiprobabilities $q_a=\Tr(X\rho_a)$ ($\sum_a q_a=1$) or by its $2^m-1$ nonempty $A$-moments $x_S=\Tr(X A_S)$ ($\emptyset\ne S\subseteq[m]$), where $\rho_+^{\otimes m}$ corresponds to $x_S=1$ for all $S$.
+
+Let $\sigma\in\Gal(\Q(\zeta_8)/\Q(i))$ denote the field automorphism fixing $i$ and negating $\sqrt2$ (equivalently sending $\zeta_8=e^{i\pi/4}\mapsto -\zeta_8$). Note that $\sigma$ commutes with complex conjugation on $\Q(\zeta_8)$ (since $\sigma(\zeta_8^{-1})=-\zeta_8^{-1}=\overline{\sigma(\zeta_8)}$), fixes every stabilizer projector (whose entries lie in $2^{-r/2}\Q(i)$ with integer powers of $2$ in the projector entries), sends $\rho_+\mapsto\rho_-$, and sends $T\mapsto ZT$ and $T^\dagger\mapsto ZT^\dagger$. A stabilizer projector $\Pi\in\STAB_N$ is \emph{binding} for an operator $\rho\in\Lambda_N$ if $\Tr(\rho\Pi)=0$.
+
+\section{Exact $\Lambda_2^{\mathrm{diag}}, \Lambda_3^{\mathrm{diag}}$ enumeration and static all-$m$ rigidity}
+
+\begin{theorem}[Static $\Lambda_m^{\mathrm{diag}}$ geometry and all-$m\ge 3$ rigidity]\label{thm:static}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Exact Double Description at $m=2,3$ and full-$\Lambda_3$ face dimension.}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item At $m=2$, the $60$ pure stabilizer states induce $13$ distinct $A$-moment facets defining $\Lambda_2^{\mathrm{diag}}\subset\R^3$, which has $8$ vertices forming a single hyperoctahedral $B_2$-orbit; its minimal face $F_2$ containing $\rho_+^{\otimes 2}$ is a $2$-dimensional square ($4$ vertices, $x_{12}=1$).
+\item At $m=3$, the $1{,}080$ pure stabilizer states induce $89$ distinct $A$-moment facets defining $\Lambda_3^{\mathrm{diag}}\subset\R^7$, which has $176$ exact vertices partitioning into $8$ $B_3$-orbits of sizes $8, 12, 12, 24, 24, 24, 24, 48$. Four orbits ($104$ vertices) carry odd-prime denominators $\{3,7,11\}$ in $\Q(\sqrt2)$, ruling out dyadic-only $2^{-O(m)}\Z[\sqrt2]$ coordinates already at $m=3$.
+\item In the full $63$-dimensional polytope $\Lambda_3$, the $36$ binding stabilizer states for $\rho_+^{\otimes 3}$ have exact rational rank $24$, so the minimal face of $\Lambda_3$ through $\rho_+^{\otimes 3}$ has dimension $63-24=39$; its $A$-dephased image collapses to the $1$-dimensional segment $F_3$ below.
+\end{itemize}
+\item \emph{Exact $1$-dimensional $A$-dephased face for all $m\ge 3$.} For every $m\ge 3$, the minimal face $F_m$ of $\Lambda_m^{\mathrm{diag}}$ containing $\rho_+^{\otimes m}$ is the symmetric $1$-dimensional segment
+\begin{equation}\label{eq:segment}
+F_m = \Bigl\{X(c) := \frac{1+c}{2}\rho_+^{\otimes m} + \frac{1-c}{2}\rho_-^{\otimes m} : |c|\le \gamma_m\Bigr\},
+\end{equation}
+where $\gamma_m$ obeys the strict all-$m$ bounds
+\begin{equation}\label{eq:gamma-bound}
+1 < \gamma_m \le \gamma_m^{\mathrm{prod}} := \frac{(1+1/\sqrt2)^m+(1-1/\sqrt2)^m}{(1+1/\sqrt2)^m-(1-1/\sqrt2)^m} = 1 + \frac{2}{(\sqrt2+1)^{2m}-1}.
+\end{equation}
+Exhaustive exact checks over all $1{,}080$ ($m=3$) and $36{,}720$ ($m=4$) stabilizer states yield $\gamma_3=5\sqrt2/7$ ($9$ distinct binding functionals, rank $6/7$) and $\gamma_4=17\sqrt2/24$ ($88$ distinct binding functionals, rank $14/15$), both attaining $\gamma_m^{\mathrm{prod}}$.
+\item \emph{Static single-sample concentration.} Let $\rho_+^{\otimes m}=\sum_v \pi_v X_v$ ($\pi_v>0,\sum_v\pi_v=1$) be any convex decomposition in full $\Lambda_m$, and let $W_C$ be the Hermitian acceptance observable ($\|W_C\|\le 1$) of any adaptive Clifford gadget circuit consuming $m$ magic states whose classical outcomes enter only through the standard $S^b$ corrections, with ideal bias $f_C=\Tr(W_C\rho_+^{\otimes m})$. Then $\mathcal{D}_A(X_v)=X(c_v)$ with $|c_v|\le\gamma_m$, $\Tr(W_C X_v)=\frac{1+c_v}{2}f_C+\frac{1-c_v}{2}\sigma(f_C)$, and for every $\delta>0$,
+\[
+\Pr_{v\sim\pi}\bigl[\bigl|\Tr(W_C X_v)-f_C\bigr|\le\delta\bigr] \ge 1 - \frac{\gamma_m-1}{\delta} \ge 1 - \frac{2}{\delta((\sqrt2+1)^{2m}-1)}.
+\]
+Whenever $f_C\in\Q$, every supported $X_v$ satisfies $\Tr(W_C X_v)=f_C$ identically (zero variance).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) The Double Description enumeration uses exact $\Q(\sqrt2)$ arithmetic starting from the implied outer box $|x_S|\le 1$ ($|S|$ even) and $|x_S|\le\sqrt2$ ($|S|$ odd), which follows from stabilizer mixtures of Bell pairs $|\Phi_{XY}^\pm\rangle$ (plus $\ket{\pm}$ for odd $|S|$); every enumerated vertex is independently verified in \texttt{verify.py} against all pure stabilizer inequalities with full tight rank.
+
+(2) Write $X=\sum_{a\in\{\pm\}^m} q_a\rho_a\in F_m$ ($\sum_a q_a=1$). For any pair $1\le i<j\le m$ and any string $s\in\{+,-\}^{m-2}$, let $\Pi_{ij,s}=\ket{\Psi^-_{ij}}\bra{\Psi^-_{ij}}\otimes\bigotimes_{r\notin\{i,j\}}\ket{s_r}\bra{s_r}\in\STAB_m$, where $\ket{\Psi^-}=(\ket{01}-\ket{10})/\sqrt2$ is the antisymmetric Bell singlet. Since $\ket{T}^{\otimes 2}$ is symmetric, $\Tr(\rho_+^{\otimes m}\Pi_{ij,s})=0$, forcing $\Tr(X\Pi_{ij,s})=0$ for all $X\in F_m$. Using $\ket{\Psi^-}=(\ket{T,T^\perp}-\ket{T^\perp,T})/\sqrt2$ up to phase gives
+\[
+\sum_{a'\in\{\pm\}^{[m]\setminus\{i,j\}}}\bigl(q_{(+,-,a')}+q_{(-,+,a')}\bigr)\prod_{r\notin\{i,j\}} p(s_r,a'_r) = 0,
+\]
+where $p(s,a)=\bra{s}\rho_a\ket{s}$ forms the $2\times 2$ matrix $M=\frac12\binom{1+1/\sqrt2\ \ 1-1/\sqrt2}{1-1/\sqrt2\ \ 1+1/\sqrt2}$ of determinant $\det M=1/\sqrt2\ne 0$. Hence $M^{\otimes(m-2)}$ is invertible, forcing $q_{(+,-,a')}+q_{(-,+,a')}=0$ for every pair $(i,j)$ and every $a'$: transposing any two opposite entries of $a$ negates $q_a$. For $m\ge 3$ and any mixed $a\notin\{+^m,-^m\}$, pick three coordinates with two equal entries and one opposite entry (say $(+,+,-)$ on $\{1,2,3\}$). Three opposite-bit transpositions yield $q_{(+,+,-)}=-q_{(-,+,+)}=+q_{(+,-,+)}=-q_{(+,+,-)}$, hence $q_a=0$. Thus $X=X(c)$ for some $c\in\R$. Conjugation by $Z^{\otimes m}$ swaps $\rho_+\leftrightarrow\rho_-$, making the feasible interval symmetric: $[-\gamma_m,\gamma_m]$. Evaluating $\Tr(X(c)\ket{+}\bra{+}^{\otimes m})\ge 0$ with $b=\bra{+}\rho_+\ket{+}=(2+\sqrt2)/4$ gives $\frac{1+c}{2}b^m+\frac{1-c}{2}(1-b)^m\ge 0$, which rearranges to $c\ge -\gamma_m^{\mathrm{prod}}$, hence $\gamma_m\le\gamma_m^{\mathrm{prod}}$. Conversely, for any $\Pi\in\STAB_m$, $p_-(\Pi):=\Tr(\Pi\rho_-^{\otimes m})=\sigma(\Tr(\Pi\rho_+^{\otimes m}))=\sigma(p_+(\Pi))$, so $p_+(\Pi)=0\iff p_-(\Pi)=0$. Since $\STAB_m$ is finite and $p_+(\Pi)>0$ whenever $p_-(\Pi)>0$, the minimum of $(p_-+p_+)/(p_--p_+)$ over $p_->p_+$ is strictly greater than $1$, proving $\gamma_m>1$.
+
+(3) Applying $\mathcal{D}_A$ to $\rho_+^{\otimes m}=\sum_v \pi_v X_v$ fixes $\rho_+^{\otimes m}$ and maps each $X_v$ into $F_m$, so $\mathcal{D}_A(X_v)=X(c_v)$ with $|c_v|\le\gamma_m$ and $\sum_v \pi_v c_v=1$. Because each single-qubit $T$-gadget measures $Z$ after $\mathrm{CNOT}(\mathrm{data}\to\mathrm{anc})$ and applies $S^b$, summing over $b\in\{0,1\}$ cancels all off-diagonal coherences between $\ket{T}$ and $\ket{T^\perp}$, leaving $\mathcal{D}_A(W_C)=W_C$. Therefore $\Tr(W_C X_v)=\Tr(W_C X(c_v))=\frac{1+c_v}{2}f_C+\frac{1-c_v}{2}f_C^\sigma$, where $f_C^\sigma=\Tr(W_C\rho_-^{\otimes m})=\sigma(f_C)$ because $\sigma$ fixes all Clifford superoperators $C(\cdot)C^\dagger$ and computational projectors while sending $\rho_+\mapsto\rho_-$. Since $|f_C|,|\sigma(f_C)|\le 1$, $|\Tr(W_C X_v)-f_C|\le |1-c_v|$. The nonnegative random variable $Z=\gamma_m-c_v$ has mean $\gamma_m-1$; Markov's inequality gives $\Pr[1-c_v>\delta]=\Pr[Z>\gamma_m-1+\delta]\le(\gamma_m-1)/\delta$, and if $c_v>1$ then $|\Tr(W_C X_v)-f_C|=\frac{c_v-1}{2}|f_C-\sigma(f_C)|\le c_v-1\le \gamma_m-1$, so for $\delta\ge\gamma_m-1$ the only failure event is $1-c_v>\delta$ (and for $\delta<\gamma_m-1$ the bound $1-(\gamma_m-1)/\delta$ is vacuous).
+\end{proof}
+
+\section{Dynamic reserve rigidity and exponential cross-term suppression}
+
+Theorem~\ref{thm:static} constrains static decompositions of the initial magic register. We now show that rigidity persists \emph{throughout} an adaptive Clifford+$T$ computation on an arbitrary $n$-qubit data register whenever the remaining magic reserve exceeds the $T$-count already spent.
+
+\begin{theorem}[Dynamic reserve rigidity]\label{thm:reserve}
+Let $U$ be an $n$-qubit circuit composed of Clifford gates and $k$ gates from $\{T,T^\dagger\}$. Set $\varphi=U\ket{0^n}$, and let $U^\sigma$ and $\varphi^\sigma=U^\sigma\ket{0^n}$ be obtained by inserting $Z$ beside each of those $k$ gates. Let $m\ge\max(3,k+1)$ and
+\[
+\rho = \ket{\varphi}\bra{\varphi}\otimes\rho_+^{\otimes m}
+\qquad \text{or} \qquad
+\rho_c = \frac{1+c}{2}\ket{\varphi}\bra{\varphi}\otimes\rho_+^{\otimes m} + \frac{1-c}{2}\ket{\varphi^\sigma}\bra{\varphi^\sigma}\otimes\rho_-^{\otimes m}\quad (|c|<1).
+\]
+Let $Y\in\Lambda_{n+m}$ appear with positive weight in any convex decomposition of $\rho$ (or $\rho_c$) into elements of $\Lambda_{n+m}$. Then its reserve-$A$-dephased image has the exact block form
+\begin{equation}\label{eq:reserve-form}
+\mathcal{D}_A(Y) = Y_+\otimes\rho_+^{\otimes m} + Y_-\otimes\rho_-^{\otimes m},
+\end{equation}
+where
+\begin{equation}\label{eq:yplus-yminus}
+Y_+ = \alpha\ket{\varphi}\bra{\varphi} + \ket{\varphi}\bra{\eta} + \ket{\eta}\bra{\varphi}, \qquad
+Y_- = \beta\ket{\varphi^\sigma}\bra{\varphi^\sigma} + \ket{\varphi^\sigma}\bra{\eta'} + \ket{\eta'}\bra{\varphi^\sigma},
+\end{equation}
+with $\alpha,\beta\in\R$, $\alpha+\beta=1$, $|\alpha-\beta|\le\gamma_m$, $\eta\perp\varphi$, and $\eta'\perp\varphi^\sigma$. Conversely, every Hermitian operator of the form~\eqref{eq:reserve-form}--\eqref{eq:yplus-yminus} vanishes on every binding stabilizer projector of $\rho$ (and $\rho_c$). Consequently, the binding equalities cut out a real linear space of dimension $2^{n+2}-2$ (affine face dimension $2^{n+2}-3$ after imposing $\Tr(Y)=1$).
+\end{theorem}
+
+\begin{proof}
+We proceed in four steps.
+
+\emph{(a) Dephasing preserves binding equalities.} If $\Pi\in\STAB_{n+m}$ satisfies $\Tr(\rho\Pi)=0$, then $\Tr(Y\Pi)=0$ because the convex decomposition is a positive sum of nonnegative terms. Since $\mathcal{D}_A$ averages over the Cliffords $I_n\otimes A_S$, which fix $\rho$ (and $\rho_c$) and permute $\STAB_{n+m}$, we have $\mathcal{D}_A(Y)\in\Lambda_{n+m}$ and $\Tr(\mathcal{D}_A(Y)\Pi)=0$ for every binding $\Pi$. Write $\mathcal{D}_A(Y)=\sum_{a\in\{\pm\}^m} Y_a\otimes\rho_a$.
+
+\emph{(b) Elimination of all mixed reserve strings.} Fix any pure $n$-qubit stabilizer state $\ket{d}$ on the data register and define the reserve operator $Y^d := \bra{d}Y\ket{d}$ (i.e., $\Tr_{\mathrm{data}}((\ket{d}\bra{d}\otimes I_m)Y)$). For every $\tau\in\STAB_m$, $\Tr(Y^d\tau)=\Tr(Y(\ket{d}\bra{d}\otimes\tau))\ge 0$, and applying $\bra{d}\cdot\ket{d}$ to the convex decomposition of $\rho$ yields a decomposition of $|\braket{d}{\varphi}|^2\rho_+^{\otimes m}$ (or, for $\rho_c$, of a positive combination of $\rho_+^{\otimes m}$ and $\rho_-^{\otimes m}$). If $\Tr(Y^d)=0$, then $Y^d$ vanishes on every stabilizer basis, hence on every stabilizer projector, so $Y^d=0$. Otherwise $Y^d/\Tr(Y^d)$ lies in the minimal face of $\Lambda_m$ through $\rho_+^{\otimes m}$ (or the segment joining $\rho_+^{\otimes m}$ and $\rho_-^{\otimes m}$, which has the identical binding set by step~(d)). Applying Theorem~\ref{thm:static}(2) with $m\ge 3$ gives $\bra{d}Y_a\ket{d}=0$ for every mixed $a$. Because pure stabilizer projectors span $\mathrm{Herm}(\C^{2^n})$, $Y_a=0$ for every mixed $a$, establishing~\eqref{eq:reserve-form}.
+
+\emph{(c) Gadget pullback kills the orthogonal complement.} Rewrite each $T$ gate in $U$ as $ST^\dagger$. Replace each of the $k$ gates $T^\dagger$ by $\mathrm{CNOT}(\mathrm{data}\to\mathrm{anc}_r)$ targeting a fresh reserve ancilla initialized in $\ket{0}$, obtaining a Clifford circuit $G_U$ on $n+k$ qubits. Since $\bra{T}\mathrm{CNOT}(\ket{\psi}\otimes\ket{0})=\frac{1}{\sqrt2}T^\dagger\ket{\psi}$ and $\bra{T^\perp}\mathrm{CNOT}(\ket{\psi}\otimes\ket{0})=\frac{1}{\sqrt2}ZT^\dagger\ket{\psi}$, projecting the $k$ gadget ancillas onto $\rho_+^{\otimes k}$ applies $2^{-k/2}U$ to the data, while projecting onto $\rho_-^{\otimes k}$ applies $2^{-k/2}U^\sigma$.
+
+Let $\ket{\xi}$ be any $n$-qubit stabilizer state orthogonal to $\ket{0^n}$, and let $\ket{r}\in\{\ket{+},\ket{-}\}$ act on the $(k+1)$-st reserve qubit (which exists because $m\ge k+1$). Form the pure $(n+m)$-qubit stabilizer state
+\[
+\ket{\psi_{\xi,r}} := G_U(\ket{\xi}\otimes\ket{0^k})\otimes\ket{r}\otimes\ket{0^{m-k-1}}.
+\]
+By construction, $\bra{\psi_{\xi,r}}(\ket{\varphi}\otimes\ket{T}^{\otimes m}) \propto \bra{\xi}U^\dagger\varphi\rangle = \braket{\xi}{0^n}=0$, and likewise $\bra{\psi_{\xi,r}}(\ket{\varphi^\sigma}\otimes\ket{T^\perp}^{\otimes m})=0$, so $\ket{\psi_{\xi,r}}\bra{\psi_{\xi,r}}$ is binding for both $\rho$ and $\rho_c$. Using~\eqref{eq:reserve-form} and $b=\bra{+}\rho_+\ket{+}=(2+\sqrt2)/4\ne 1/2$, the two choices $r\in\{+,-\}$ give the two binding equalities
+\[
+b\,\bra{\xi}U^\dagger Y_+ U\ket{\xi} + (1-b)\,\bra{\xi}U^{\sigma\dagger} Y_- U^\sigma\ket{\xi} = 0
+= (1-b)\,\bra{\xi}U^\dagger Y_+ U\ket{\xi} + b\,\bra{\xi}U^{\sigma\dagger} Y_- U^\sigma\ket{\xi}.
+\]
+Since $b\ne 1-b$, both quadratic forms vanish identically. The computational basis states $\ket{x}$ ($x\ne 0^n$) and superpositions $(\ket{x}+i^c\ket{y})/\sqrt2$ ($x\ne y$ nonzero, $c\in\{0,1,2,3\}$) are all stabilizer states orthogonal to $\ket{0^n}$, and their projectors span $\mathrm{Herm}(\ket{0^n}^\perp)$. Hence $U^\dagger Y_+ U$ and $U^{\sigma\dagger}Y_-U^\sigma$ vanish identically on $\ket{0^n}^\perp$, which is equivalent to~\eqref{eq:yplus-yminus}. Tracing out the data register yields $\Tr_{\mathrm{data}}(\mathcal{D}_A(Y))=\alpha\rho_+^{\otimes m}+\beta\rho_-^{\otimes m}\in F_m$, whence $\alpha+\beta=1$ and $|\alpha-\beta|\le\gamma_m$.
+
+\emph{(d) Converse and exact dimension.} Every $\Pi\in\STAB_{n+m}$ has entries fixed by $\sigma$, while $\sigma$ maps $\ket{\varphi}\bra{\varphi}\otimes\rho_+^{\otimes m}\mapsto\ket{\varphi^\sigma}\bra{\varphi^\sigma}\otimes\rho_-^{\otimes m}$ (up to global phase on the ket, which cancels in the projector). Thus $\Pi$ is binding for $\ket{\varphi}\bra{\varphi}\otimes\rho_+^{\otimes m}$ if and only if it is binding for $\ket{\varphi^\sigma}\bra{\varphi^\sigma}\otimes\rho_-^{\otimes m}$ (and hence for $\rho_c$ with $|c|<1$). Writing $\Pi=\ket{v}\bra{v}$ and decomposing $\ket{v}=\sum_a\ket{v_a}\otimes\ket{T_a}$, binding forces $\braket{v_{+^m}}{\varphi}=0$ and $\braket{v_{-^m}}{\varphi^\sigma}=0$, so every operator~\eqref{eq:reserve-form}--\eqref{eq:yplus-yminus} satisfies $\Tr(\mathcal{D}_A(Y)\Pi)=0$. Counting real degrees of freedom in $(\alpha,\beta,\eta,\eta')$ yields $2+4(2^n-1)=2^{n+2}-2$ linearly (and $2^{n+2}-3$ after imposing $\alpha+\beta=1$).
+\end{proof}
+
+\begin{theorem}[Exponential cross-term suppression and gadget-readout rigidity]\label{thm:cross}
+Under the hypotheses of Theorem~\ref{thm:reserve}, suppose $m\ge k+2j$ for an integer $j\ge 1$, and put $R=(1+\sqrt2)^j$. For each $x\in\F^n\setminus\{0^n\}$, let $e_x=\bra{\varphi}Y_+U\ket{x}$ and $e'_x=\bra{\varphi^\sigma}Y_-U^\sigma\ket{x}$.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Exponential decay.} Every cross-term matrix element and cross-term vector obeys
+\begin{equation}\label{eq:cross-bound}
+|\operatorname{Re}e_x|,\ |\operatorname{Im}e_x|,\ |\operatorname{Re}e'_x|,\ |\operatorname{Im}e'_x| \le \frac{1}{2(R-R^{-1})}, \qquad
+\|\eta\|,\ \|\eta'\| \le \frac{2^{n/2}}{\sqrt2\,(R-R^{-1})}.
+\end{equation}
+\item \emph{Nonzero cross terms occur.} For $n=1$, $\varphi=\ket{0}$, and $m=3$, the exact feasible slice $\alpha=1,\beta=0,\eta'=0$ of $\mathcal{D}_A(\Lambda_4)$ is the square $|\operatorname{Re}e|,|\operatorname{Im}e|\le (1+\sqrt2)^{-3}/2 = (5\sqrt2-7)/2\approx 0.035534$.
+\item \emph{Gadget-continuation bias.} Let $W$ be the Hermitian acceptance observable ($\|W\|\le 1$) of any continuation on data and reserve built from adaptive Clifford $T$-gadgets whose measurement outcomes enter only through the standard $S^b$ corrections, with ideal bias $p=\Tr(W(\ket{\varphi}\bra{\varphi}\otimes\rho_+^{\otimes m}))$. Then every supported component $Y$ satisfies
+\begin{equation}\label{eq:gadget-readout}
+\Tr(WY) = \alpha p + \beta\sigma(p) + \epsilon, \qquad |\epsilon| \le 2\|\eta\|\sqrt{1-p^2} + 2\|\eta'\|\sqrt{1-\sigma(p)^2}.
+\end{equation}
+In particular, if $|p|=1$ then $\epsilon=0$ and $\Tr(WY)=p$ identically; for general $p\in[-1,1]$, padding with $2j=O(n+\log(1/\delta))$ extra magic states forces $|\epsilon|\le\delta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Fix $x\ne 0^n$ and $c\in\{0,1,2,3\}$. Allocate the $m$ reserve qubits as $k$ gadget ancillas, $j$ ratio qubits, $j$ suppressor qubits, and $s=m-k-2j$ spare qubits. Define the direct and mirror pure $(n+m)$-qubit stabilizer test states
+\begin{align*}
+\ket{\tau_{\mathrm{dir}}(c)} &= G_U\Bigl(\frac{\ket{0^n}\ket{-^j}+i^c\ket{x}\ket{+^j}}{\sqrt2}\otimes\ket{0^k}\Bigr)\otimes\ket{+^j}\otimes\ket{0^s},\\
+\ket{\tau_{\mathrm{mir}}(c)} &= G_U\Bigl(\frac{\ket{0^n}\ket{+^j}+i^c\ket{x}\ket{-^j}}{\sqrt2}\otimes\ket{0^k}\Bigr)\otimes\ket{-^j}\otimes\ket{0^s},
+\end{align*}
+where $G_U$ acts on the $n$ data and $k$ gadget qubits. Let $g_\pm=\braket{T}{\pm}$ and $h_\pm=\braket{T^\perp}{\pm}$. Direct calculation gives $|g_+|^2=|h_-|^2=b$, $|g_-|^2=|h_+|^2=1-b$, $z:=g_+/g_-=-i(1+\sqrt2)$, and $h_+/h_-=g_-/g_+=1/z$, while $\bra{0}\rho_\pm\ket{0}=1/2$. Projecting $\ket{\tau_{\mathrm{dir}}(c)}$ onto $\ket{T}^{\otimes m}$ and $\ket{T^\perp}^{\otimes m}$ yields unnormalized data vectors
+\[
+\ket{v_+}=C\bigl(g_-^j g_+^j\ket{\varphi}+i^c g_+^{2j} U\ket{x}\bigr),\qquad
+\ket{v_-}=C\bigl(h_-^j h_+^j\ket{\varphi^\sigma}+i^c h_+^{2j} U^\sigma\ket{x}\bigr),
+\]
+with common prefactor $C=2^{-(k+s+1)/2}$. Because
+\[
+|g_-^j g_+^j|^2=|h_-^j h_+^j|^2=(b(1-b))^j,\qquad
+\overline{g_-^j g_+^j}\,g_+^{2j}=(b(1-b))^j z^j,\qquad
+\overline{h_-^j h_+^j}\,h_+^{2j}=(b(1-b))^j z^{-j},
+\]
+nonnegativity $\bra{\tau_{\mathrm{dir}}(c)}\mathcal{D}_A(Y)\ket{\tau_{\mathrm{dir}}(c)}\ge 0$, using~\eqref{eq:reserve-form}--\eqref{eq:yplus-yminus} and $\alpha+\beta=1$, simplifies after dividing by $C^2(b(1-b))^j>0$ to
+\[
+1 + 2\operatorname{Re}\bigl[i^c(z^j e_x + z^{-j} e'_x)\bigr] \ge 0 \qquad (c=0,1,2,3),
+\]
+and the mirror state gives $1+2\operatorname{Re}[i^c(z^{-j}e_x+z^j e'_x)]\ge 0$ for all $c\in\{0,1,2,3\}$. Writing $z^j=(-i)^j R$ and $z^{-j}=(-1)^j(-i)^j R^{-1}$ and letting $c$ range over $\{0,1,2,3\}$ yields
+\[
+\bigl|\operatorname{Re}(R e_x + (-1)^j R^{-1} e'_x)\bigr| \le \tfrac12, \qquad
+\bigl|\operatorname{Re}((-1)^j R^{-1} e_x + R e'_x)\bigr| \le \tfrac12,
+\]
+and the same pair for imaginary parts. Multiplying the first inequality by $R$ and subtracting $(-1)^j R^{-1}$ times the second gives
+\[
+(R^2-R^{-2})|\operatorname{Re}e_x| \le \tfrac12(R+R^{-1}) \implies |\operatorname{Re}e_x| \le \frac{R+R^{-1}}{2(R^2-R^{-2})} = \frac{1}{2(R-R^{-1})},
+\]
+and identically for $\operatorname{Im}e_x$, $\operatorname{Re}e'_x$, and $\operatorname{Im}e'_x$. Since $\{U\ket{x}:x\ne 0^n\}$ is an orthonormal basis of $\varphi^\perp$, $\|\eta\|^2=\sum_{x\ne 0^n}((\operatorname{Re}e_x)^2+(\operatorname{Im}e_x)^2)\le (2^n-1)/(2(R-R^{-1})^2)$, giving~\eqref{eq:cross-bound}.
+
+(2) Verified exhaustively over all $36{,}720$ four-qubit stabilizer projectors in exact $\Q(\sqrt2)$ arithmetic in \texttt{verify.py}: all four corners $(\pm h,\pm h)$ with $h=(5\sqrt2-7)/2$ are feasible, and four binding facets attain equality on the four sides of the square.
+
+(3) As in Theorem~\ref{thm:static}(3), summing over $T$-gadget outcomes makes $W$ invariant under $\mathcal{D}_A$, so $W=\sum_a W_a\otimes\rho_a$ with $\|W_a\|\le 1$. Writing $W_\pm=W_{\pm^m}$, $\Tr(WY)=\Tr(W_+Y_+)+\Tr(W_-Y_-)=\alpha p+\beta\sigma(p)+2\operatorname{Re}\bra{\eta}W_+\ket{\varphi}+2\operatorname{Re}\bra{\eta'}W_-\ket{\varphi^\sigma}$. Because $\eta\perp\varphi$ and $\|W_+\|\le 1$, Cauchy--Schwarz gives
+\[
+2\bigl|\operatorname{Re}\bra{\eta}(I-\ket{\varphi}\bra{\varphi})W_+\ket{\varphi}\bigr|
+\le 2\|\eta\|\sqrt{\|W_+\ket{\varphi}\|^2-p^2} \le 2\|\eta\|\sqrt{1-p^2},
+\]
+and identically for $\eta'$, proving~\eqref{eq:gadget-readout}.
+\end{proof}
+
+\section{Sharpness of hypotheses and scope}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{cccccc}
+\toprule
+Reserve $m$ & State $\varphi$ & $T$-count $k$ & $m\ge\max(3,k+1)$? & Exact $\Q(\sqrt2)$ rank & Linear solution dim \\
+\midrule
+$2$ & $\ket{0}$ & $0$ & No ($m=2$) & $9 / 16$ & $7$ (non-rigid) \\
+$2$ & $T\ket{+}$ & $1$ & No ($m=2$) & $8 / 16$ & $8$ (non-rigid) \\
+$3$ & $\ket{0}$ & $0$ & Yes & $26 / 32$ & $6$ (rigid: $2^{n+2}-2$) \\
+$3$ & $T\ket{+}$ & $1$ & Yes & $26 / 32$ & $6$ (rigid) \\
+$3$ & $THT\ket{+}$ & $2$ & Yes & $26 / 32$ & $6$ (rigid) \\
+$3$ & $THTHT\ket{+}$ & $3$ & No ($k=m$) & $25 / 32$ & $7$ (non-rigid) \\
+$3$ & $(TH)^4 T\ket{+}$ & $5$ & No ($k>m$) & $24 / 32$ & $8$ (unconstrained) \\
+\bottomrule
+\end{tabular}
+\caption{Exact sharpness of $m\ge 3$ and $m\ge k+1$ on $n=1$ data qubit across all $1{,}080$ ($m=2$) and $36{,}720$ ($m=3$) pure stabilizer states (computed over $\Q(\sqrt2)$ in \texttt{verify.py}).}
+\label{tab:sharpness}
+\end{table}
+
+\begin{theorem}[Sharpness of both reserve hypotheses]\label{thm:sharp}
+Neither hypothesis $m\ge 3$ nor $m\ge k+1$ of Theorem~\ref{thm:reserve} can be dropped at $n=1$ data qubit:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item With $m=2$ reserve qubits (exact over all $1{,}080$ stabilizer states), the linear solution dimension jumps from the rigid value $6$ to $7$ at $k=0$ ($\varphi=\ket{0}$) and $8$ at $k=1$ ($\varphi=T\ket{+}$).
+\item With $m=3$ reserve qubits (exact over all $36{,}720$ stabilizer states), the linear solution dimension equals $6$ for $k\in\{0,1,2\}$ ($\ket{0},T\ket{+},THT\ket{+}$), breaks to $7$ at $k=3$ ($THTHT\ket{+}$), and reaches the unconstrained two-block dimension $8$ at $k=5$ ($(TH)^4 T\ket{+}$).
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Operational consequence and relation to prior work.}
+In the $\Lambda$-polytope hidden-variable model~\cite{zor20,ozr21,zor24}, Theorems~\ref{thm:static}--\ref{thm:cross} show that once a computation retains a magic reserve $m\ge k+O(n+\log(1/\delta))$ (easily enforced by padding with unused magic states), the $A$-dephased hidden state is rigidly locked to the true quantum state and its Galois conjugate $(\varphi,\varphi^\sigma)$, every intermediate gadget measurement record has uniform probability $2^{-s}$ independent of the branch weight, and every supported component already encodes the final bias mixture $\alpha p+\beta\sigma(p)$ up to $\delta$. Consequently, any proposal using a $\Lambda$-polytope representation to simplify classical simulation of universal Clifford+$T$ circuits must escape the hypotheses of reserve rigidity (e.g., exhausting the reserve past $k>m$ or using readouts that are not $A$-diagonal). We did not find Theorems~\ref{thm:static}--\ref{thm:sharp} in prior studies~\cite{zor20,ozr21,zor24,zor25,io23,zorh24}; however, a literature search alone does not certify global priority.
+
+\paragraph{Reproducibility, scope, and assistance.}
+The standalone Python script \texttt{verify.py} (standard library only, run via \texttt{python -B -W error verify.py}) reproduces all exact $\Q(\sqrt2)$ Double Description counts, odd-prime denominators, full-$\Lambda_3$ face rank $24/63$, $m=3,4$ values $\gamma_3=5\sqrt2/7$ and $\gamma_4=17\sqrt2/24$, every row of Table~\ref{tab:sharpness}, the exact cross-term feasibility square $|\operatorname{Re}e|,|\operatorname{Im}e|\le (5\sqrt2-7)/2$, and $400$ floating-point cross-term quadratic-form identities ($<10^{-12}$ discrepancy). Nothing here resolves ordinary $\mathrm{BPP}$ versus $\mathrm{BQP}$ or bounds classical simulation algorithms that inspect the gate list without maintaining a $\Lambda$-polytope state. This is an informal AI-assisted mathematical preprint with executable checks, not Lean formalization or human peer review.
+
+\begin{thebibliography}{8}
+\small\raggedright
+\bibitem{io23} S. Ipek and C. Okay. The degenerate vertices of the 2-qubit $\Lambda$-polytope and their update rules. \href{https://arxiv.org/abs/2312.10734}{arXiv:2312.10734}, 2023.
+\bibitem{ozr21} C. Okay, M. Zurel, and R. Raussendorf. On the extremal points of the $\Lambda$-polytopes and classical simulation of quantum computation with magic states. \emph{Quantum Information and Computation} 21, 1091--1110, 2021. \href{https://arxiv.org/abs/2104.05822}{arXiv:2104.05822}.
+\bibitem{zor20} M. Zurel, C. Okay, and R. Raussendorf. A hidden variable model for universal quantum computation with magic states on qubits. \emph{Physical Review Letters} 125, 260404, 2020. \href{https://arxiv.org/abs/2004.01992}{arXiv:2004.01992}.
+\bibitem{zorh24} M. Zurel, C. Okay, R. Raussendorf, and A. Heimendahl. Hidden variable model for quantum computation with magic states on qudits of any dimension. \emph{Quantum} 8, 1323, 2024. \href{https://arxiv.org/abs/2110.12318}{arXiv:2110.12318}.
+\bibitem{zor24} M. Zurel, C. Okay, and R. Raussendorf. Simulating quantum computation: how many ``bits'' for ``it''? \emph{PRX Quantum} 5, 030343, 2024. \href{https://arxiv.org/abs/2305.17287}{arXiv:2305.17287}.
+\bibitem{zor25} M. Zurel, C. Okay, and R. Raussendorf. Simulation of quantum computation with magic states via Jordan--Wigner transformations. \emph{Physical Review A} 112, 042602, 2025. \href{https://arxiv.org/abs/2307.16034}{arXiv:2307.16034}.
+\end{thebibliography}
+
+\end{document}
