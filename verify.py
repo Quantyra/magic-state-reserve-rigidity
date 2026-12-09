@@ -3,17 +3,19 @@
 
 Run with: python -B -W error verify.py
 Uses only the Python standard library. Exact arithmetic over Q, Q(sqrt(2)), and
-Q(zeta_8) is used for all polytope Double Description enumerations, static and
-dynamic binding-face ranks (across all 60, 1,080, and 36,720 stabilizer
-states), exact odd-prime denominators, exact T-gadget Kraus dephasing
-cancellation, and the exact cross-term feasibility square. Floating-point
-checks are restricted to the explicit 4-qubit Clifford test-state projections
-(n=1, k=1, j=1) and the quadratic-form cross-term test identity (checked to
-< 1e-12 across 400 random trials at j=1,2).
+Q(zeta_8) is used for all polytope Double Description enumerations, independent
+1-skeleton edge-shooting completeness certificates (m=2,3), static and dynamic
+binding-face ranks (across all 60, 1,080, and 36,720 stabilizer states), exact
+odd-prime denominators, exact T-gadget Kraus dephasing cancellation, and the
+exact cross-term feasibility square. Floating-point checks are restricted to
+the explicit 4-qubit (n=1, k=1, j=1, s=0) and 8-qubit (n=2, x=11, k=1, j=2, s=1)
+Clifford test-state projections and the quadratic-form cross-term test identity
+(checked to < 1e-12 across 400 random trials at j=1,2).
 """
 
 import cmath
 from fractions import Fraction
+import itertools
 import math
 import random
 
@@ -452,6 +454,121 @@ def count_minimal_facets(m, moms, verts):
     return nonred
 
 
+def nullspace_1d_q_sqrt2(rows, dim):
+    """Return a nonzero vector in ker(rows) over Q(sqrt(2)) iff rank == dim - 1, else None."""
+    mat = [list(r) for r in rows]
+    pivots = []
+    r = 0
+    for c in range(dim):
+        piv = None
+        for i in range(r, len(mat)):
+            if mat[i][c] != Q0:
+                piv = i
+                break
+        if piv is None:
+            continue
+        mat[r], mat[piv] = mat[piv], mat[r]
+        inv = q_div(Q1, mat[r][c])
+        mat[r] = [q_mul(x, inv) for x in mat[r]]
+        for i in range(len(mat)):
+            if i != r and mat[i][c] != Q0:
+                fac = mat[i][c]
+                mat[i] = [q_sub(mat[i][j], q_mul(fac, mat[r][j])) for j in range(dim)]
+        pivots.append(c)
+        r += 1
+    if r != dim - 1:
+        return None
+    free_c = [c for c in range(dim) if c not in pivots][0]
+    vec = [Q0] * dim
+    vec[free_c] = Q1
+    for row_idx, pc in enumerate(pivots):
+        vec[pc] = q_neg(mat[row_idx][free_c])
+    return tuple(vec)
+
+
+def certify_1skeleton_completeness(t, moms, verts):
+    """Algorithm-independent exact Q(sqrt(2)) 1-skeleton completeness proof.
+
+    Verifies B_t-invariance of both moms and verts, extracts minimal facets F,
+    enumerates ALL extreme rays of the tangent cone at one representative per
+    B_t-orbit directly via C(|T(v)|, dim-1) nullspaces (without Double
+    Description), shoots each ray to the first blocking facet in F, and asserts
+    every landing point lies in verts (and every vertex satisfies all moms).
+    By connectedness of the 1-skeleton of a bounded convex polytope, this
+    certifies P_M = P_F = conv(verts) and Vert(P_M) = verts.
+    """
+    dim = (1 << t) - 1
+    vset = set(verts)
+    mset = set(moms)
+    for v in verts:
+        for c in moms:
+            assert q_sign(q_add(Q1, q_dot(c, v))) >= 0
+    masks = list(range(1, 1 << t))
+    for perm in itertools.permutations(range(t)):
+        for signs in range(1 << t):
+            mp = []
+            for m in masks:
+                nm, sg = 0, 1
+                for i in range(t):
+                    if (m >> i) & 1:
+                        nm |= 1 << perm[i]
+                        if (signs >> i) & 1:
+                            sg = -sg
+                mp.append((nm - 1, sg))
+            for c in moms:
+                nc = tuple(c[idx] if sg == 1 else q_neg(c[idx]) for idx, sg in mp)
+                assert nc in mset
+            for v in verts:
+                nv = tuple(v[idx] if sg == 1 else q_neg(v[idx]) for idx, sg in mp)
+                assert nv in vset
+    facets = []
+    for c in moms:
+        if all(x == Q0 for x in c):
+            continue
+        tv = [v for v in verts if q_add(Q1, q_dot(c, v)) == Q0]
+        if len(tv) >= dim and rank_q_sqrt2([[q_sub(u[i], tv[0][i]) for i in range(dim)] for u in tv[1:]]) == dim - 1:
+            facets.append(c)
+    orbits = classify_bt_orbits(t, verts)
+    total_rays = 0
+    for rep in orbits:
+        tight = [c for c in facets if q_add(Q1, q_dot(c, rep)) == Q0]
+        nontight = [c for c in facets if q_add(Q1, q_dot(c, rep)) != Q0]
+        assert rank_q_sqrt2(tight) == dim
+        seen_rays = set()
+        for sub in itertools.combinations(tight, dim - 1):
+            rvec = nullspace_1d_q_sqrt2(sub, dim)
+            if rvec is None:
+                continue
+            signs_t = [q_sign(q_dot(c, rvec)) for c in tight]
+            if all(s >= 0 for s in signs_t):
+                ray = rvec
+            elif all(s <= 0 for s in signs_t):
+                ray = tuple(q_neg(x) for x in rvec)
+            else:
+                continue
+            for x in ray:
+                if x != Q0:
+                    scale = x if q_sign(x) > 0 else q_neg(x)
+                    ray = tuple(q_div(y, scale) for y in ray)
+                    break
+            if ray in seen_rays:
+                continue
+            seen_rays.add(ray)
+            best_t = None
+            for c in nontight:
+                denom = q_dot(c, ray)
+                if q_sign(denom) < 0:
+                    num = q_add(Q1, q_dot(c, rep))
+                    step = q_div(num, q_neg(denom))
+                    if best_t is None or q_sign(q_sub(step, best_t)) < 0:
+                        best_t = step
+            assert best_t is not None and q_sign(best_t) > 0
+            nxt = tuple(q_add(rep[i], q_mul(best_t, ray[i])) for i in range(dim))
+            assert nxt in vset
+        total_rays += len(seen_rays)
+    return len(facets), total_rays
+
+
 def check_theorem_1(bases2, bases3, bases4):
     # t = 2 exact DD
     tot2, moms2 = a_moments_from_stabilizers(2, bases2)
@@ -464,6 +581,8 @@ def check_theorem_1(bases2, bases3, bases4):
     assert len(verts2) == 8 and len(orbits2) == 1
     facets2 = count_minimal_facets(2, moms2, verts2)
     assert facets2 == 6
+    f2_cert, rays2 = certify_1skeleton_completeness(2, moms2, verts2)
+    assert f2_cert == 6 and rays2 == 3
     # Verify combinatorial cube at m=2 (6 facets each with 4 vertices; 8 vertices each on 3 facets)
     nonred2 = []
     for c in moms2:
@@ -505,6 +624,8 @@ def check_theorem_1(bases2, bases3, bases4):
     assert orbit_sizes == [8, 12, 12, 24, 24, 24, 24, 48]
     facets3 = count_minimal_facets(3, moms3, verts3)
     assert facets3 == 28
+    f3_cert, rays3 = certify_1skeleton_completeness(3, moms3, verts3)
+    assert f3_cert == 28 and rays3 == 104
 
     denoms = set()
     odd_orbits = odd_verts = 0
@@ -620,15 +741,18 @@ def check_theorems_2_and_3(bases3, bases4):
                 item["rows"].add(flat)
 
     assert n_states == 36720
+    ranks_m3 = {}
     dims_m3 = {}
     for item in case_data:
         rk = rank_q_sqrt2(item["rows"])
-        null_dim = 32 - rk
-        dims_m3[item["k"]] = null_dim
+        ranks_m3[item["k"]] = rk
+        dims_m3[item["k"]] = 32 - rk
+    assert ranks_m3 == {0: 26, 1: 26, 2: 26, 3: 25, 5: 24}
     assert dims_m3 == {0: 6, 1: 6, 2: 6, 3: 7, 5: 8}
     assert case_data[0]["binding"] == 2268 and case_data[1]["binding"] == 1076
 
     # 2. Check m=2 reserve threshold fails already at k=0 (dim 7) and k=1 (dim 8) over all 1,080 states
+    ranks_m2 = {}
     dims_m2 = {}
     for label, k, gates in cases[:2]:
         exps = pauli_exp_1q(prepare_1q(gates))
@@ -642,7 +766,10 @@ def check_theorems_2_and_3(bases3, bases4):
                     acc = q_add(acc, q_mul(e, rd))
             if acc == Q0:
                 bind_rows.add(tuple(rows[d][neg] for neg in range(4) for d in range(4)))
-        dims_m2[k] = 16 - rank_q_sqrt2(bind_rows)
+        rk2 = rank_q_sqrt2(bind_rows)
+        ranks_m2[k] = rk2
+        dims_m2[k] = 16 - rk2
+    assert ranks_m2 == {0: 9, 1: 8}
     assert dims_m2 == {0: 7, 1: 8}
 
     # 3. Exact cross-term slice at n=1, phi=|0>, m=3: exact square |Re e|, |Im e| <= (5*sqrt2 - 7)/2
@@ -761,6 +888,96 @@ def check_theorems_2_and_3(bases3, bases4):
             assert err_p < 1e-12 and err_m < 1e-12
             worst = max(worst, err_p, err_m)
 
+    # 4a'. Direct 8-qubit state-vector verification of the general Clifford construction
+    # in Theorem 3(1) for n=2, x=(1,1), k=1, j=2, s=1 (m=6 reserve qubits; 256 amplitudes),
+    # U = (T^dag H)_0 (x) H_1: qubits (0,1:data, 2:gadget, 3,4:ratio, 5,6:suppressor, 7:spare).
+    def apply_nq_h(st, q):
+        out = list(st)
+        b = 1 << q
+        for idx in range(len(st)):
+            if not (idx & b):
+                u, w = st[idx], st[idx | b]
+                out[idx] = (u + w) / sq2
+                out[idx | b] = (u - w) / sq2
+        return out
+
+    def apply_nq_cx(st, c, t):
+        out = list(st)
+        cb, tb = 1 << c, 1 << t
+        for idx in range(len(st)):
+            if idx & cb:
+                out[idx] = st[idx ^ tb]
+        return out
+
+    def apply_nq_cz(st, a, b):
+        mask = (1 << a) | (1 << b)
+        return [-val if (idx & mask) == mask else val for idx, val in enumerate(st)]
+
+    def apply_nq_phase(st, q, ph):
+        b = 1 << q
+        return [val * ph if (idx & b) else val for idx, val in enumerate(st)]
+
+    def apply_nq_x(st, q):
+        b = 1 << q
+        return [st[idx ^ b] for idx in range(len(st))]
+
+    # Exact 2-qubit U|00>, U|11>, U^sigma|00>, U^sigma|11> for U = (T^dag H)_0 (x) H_1
+    def kron2(v0, v1):
+        return [v0[idx & 1] * v1[(idx >> 1) & 1] for idx in range(4)]
+
+    phi2 = kron2(phi, plus)
+    ux2 = kron2(ux, minus)
+    phi2p = kron2(phip, plus)
+    ux2p = kron2(uxp, minus)
+    # C = 2^{-(k+s+1)/2} = 2^{-3/2} (combines 1/sqrt2 from state norm, 2^{-k/2} from G_U, and <T|0>^s = 2^{-s/2})
+    c_pref = 2.0 ** (-1.5)
+    for mirror in (False, True):
+        for q_ph in range(4):
+            st8 = [0j] * 256
+            st8[0] = 1.0 + 0j
+            # Prepare (S^q H |0>)_0 |0>_1 |0>_2 |-+^2>_{3,4} |+-^2>_{5,6} |0>_7
+            st8 = apply_nq_h(st8, 0)
+            st8 = apply_nq_phase(st8, 0, 1j ** q_ph)
+            for rq in (3, 4):
+                if not mirror:
+                    st8 = apply_nq_x(st8, rq)
+                st8 = apply_nq_h(st8, rq)
+            for sq in (5, 6):
+                if mirror:
+                    st8 = apply_nq_x(st8, sq)
+                st8 = apply_nq_h(st8, sq)
+            # Apply prod_l CZ(0, r_l) and CNOT(0 -> 1)
+            st8 = apply_nq_cz(st8, 0, 3)
+            st8 = apply_nq_cz(st8, 0, 4)
+            st8 = apply_nq_cx(st8, 0, 1)
+            # Apply G_U = CNOT(0 -> 2) * H_0 * H_1
+            st8 = apply_nq_h(st8, 0)
+            st8 = apply_nq_h(st8, 1)
+            st8 = apply_nq_cx(st8, 0, 2)
+            p8_p = [0j] * 4
+            p8_m = [0j] * 4
+            for idx in range(256):
+                d_bits = idx & 3
+                wt_p = 1.0 + 0j
+                wt_m = 1.0 + 0j
+                for rq in range(2, 8):
+                    bit = (idx >> rq) & 1
+                    wt_p *= ket_t[bit].conjugate()
+                    wt_m *= ket_tp[bit].conjugate()
+                p8_p[d_bits] += wt_p * st8[idx]
+                p8_m[d_bits] += wt_m * st8[idx]
+            iq = 1j ** q_ph
+            if mirror:
+                v8p = [c_pref * ((gp ** 2) * (gm ** 2) * phi2[d] + iq * (gm ** 4) * ux2[d]) for d in range(4)]
+                v8m = [c_pref * ((hp ** 2) * (hm ** 2) * phi2p[d] + iq * (hm ** 4) * ux2p[d]) for d in range(4)]
+            else:
+                v8p = [c_pref * ((gm ** 2) * (gp ** 2) * phi2[d] + iq * (gp ** 4) * ux2[d]) for d in range(4)]
+                v8m = [c_pref * ((hm ** 2) * (hp ** 2) * phi2p[d] + iq * (hp ** 4) * ux2p[d]) for d in range(4)]
+            ep8 = max(abs(a - b) for a, b in zip(p8_p, v8p))
+            em8 = max(abs(a - b) for a, b in zip(p8_m, v8m))
+            assert ep8 < 1e-12 and em8 < 1e-12
+            worst = max(worst, ep8, em8)
+
     # 4b. Cross-term quadratic-form test-state identity (floating point, 400 random cases, j=1,2)
     for j in (1, 2):
         for mirror in (False, True):
@@ -816,10 +1033,10 @@ def check_theorems_2_and_3(bases3, bases4):
             for c in range(2):
                 assert z_add(t0[r][c], t1[r][c]) == Z0
 
-    print("[PASS] Theorems 2 & 3: n=1, m=3 exact solution dims by T-count = "
-          f"{dims_m3} (rigid=6 for k<=2, breaks to 7 at k=3, 8 at k=5); "
-          f"m=2 fails already at k=0,1 ({dims_m2}); exact cross-term feasible square "
-          "|(Re e, Im e)|_inf <= (5*sqrt2-7)/2 = 0.035534; explicit 4q Clifford test-state projections & "
+    print("[PASS] Theorems 2, 3 & 4: n=1, m=3 exact solution dims by T-count = "
+          f"{dims_m3} (ranks {ranks_m3}; rigid=6 for k<=2, breaks to 7 at k=3, 8 at k=5); "
+          f"m=2 fails already at k=0,1 ({dims_m2}, ranks {ranks_m2}); exact cross-term feasible square "
+          "|(Re e, Im e)|_inf <= (5*sqrt2-7)/2 = 0.035534; explicit 4q & 8q Clifford test-state projections & "
           f"400 random cross-term identities match to {worst:.2e}")
 
 
