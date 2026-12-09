@@ -2,12 +2,14 @@
   "Reserve Rigidity of Magic-State Lambda-Polytopes under Adaptive Clifford-Gadget Computation"
 
 Run with: python -B -W error verify.py
-Uses only the Python standard library. Exact arithmetic over Q and Q(sqrt(2))
-is used for all polytope Double Description enumerations, static and dynamic
-binding-face ranks (across all 60, 1,080, and 36,720 stabilizer states), exact
-odd-prime denominators, and the exact cross-term feasibility square. Floating-
-point checks are restricted to the quadratic-form cross-term test identity
-(checked to < 1e-12 across 400 random trials).
+Uses only the Python standard library. Exact arithmetic over Q, Q(sqrt(2)), and
+Q(zeta_8) is used for all polytope Double Description enumerations, static and
+dynamic binding-face ranks (across all 60, 1,080, and 36,720 stabilizer
+states), exact odd-prime denominators, exact T-gadget Kraus dephasing
+cancellation, and the exact cross-term feasibility square. Floating-point
+checks are restricted to the explicit 4-qubit Clifford test-state projections
+(n=1, k=1, j=1) and the quadratic-form cross-term test identity (checked to
+< 1e-12 across 400 random trials at j=1,2).
 """
 
 import cmath
@@ -379,7 +381,8 @@ def double_description_exact(t, moms):
                 new_zeros.append(common | ineq_bit)
         verts, zeros = new_verts, new_zeros
 
-    # Verify every vertex satisfies all stabilizer inequalities and has full tight rank == dim
+    # Verify vertex uniqueness, feasibility, tight rank == dim, and box redundancy
+    assert len(set(verts)) == len(verts)
     for v in verts:
         tight = []
         for m in moms:
@@ -389,6 +392,19 @@ def double_description_exact(t, moms):
             if sg == 0:
                 tight.append(m)
         assert rank_q_sqrt2(tight) == dim
+    moms_set = set(moms)
+    for i in range(dim):
+        S = i + 1
+        bound = Q1 if (S.bit_count() % 2 == 0) else Q_SQRT2
+        for sgn in (1, -1):
+            c_box = tuple((q_div((Fraction(sgn), F0), bound) if j == i else Q0) for j in range(dim))
+            if c_box in moms_set:
+                continue
+            tight_box = [v for v in verts if q_add(Q1, q_dot(c_box, v)) == Q0]
+            if len(tight_box) >= dim:
+                base = tight_box[0]
+                diffs = [[q_sub(u[j], base[j]) for j in range(dim)] for u in tight_box[1:]]
+                assert rank_q_sqrt2(diffs) < dim - 1
     return verts
 
 
@@ -443,20 +459,45 @@ def check_theorem_1(bases2, bases3, bases4):
     # t = 2 exact DD
     tot2, moms2 = a_moments_from_stabilizers(2, bases2)
     assert tot2 == 60 and len(moms2) == 13
+    assert (Q0, Q0, Q0) in moms2  # trivial zero functional
     verts2 = double_description_exact(2, moms2)
+    verts2_rev = double_description_exact(2, list(reversed(moms2)))
+    assert set(verts2) == set(verts2_rev)
     orbits2 = classify_bt_orbits(2, verts2)
     assert len(verts2) == 8 and len(orbits2) == 1
     facets2 = count_minimal_facets(2, moms2, verts2)
     assert facets2 == 6
+    # Verify combinatorial cube at m=2 (each of the 8 vertices is tight on 3 of the 6 non-redundant facets)
+    nonred2 = []
+    for c in moms2:
+        if all(x == Q0 for x in c):
+            continue
+        tv = [v for v in verts2 if q_add(Q1, q_dot(c, v)) == Q0]
+        if len(tv) >= 3 and rank_q_sqrt2([[q_sub(u[i], tv[0][i]) for i in range(3)] for u in tv[1:]]) == 2:
+            nonred2.append(c)
+    assert len(nonred2) == 6
+    for v in verts2:
+        assert sum(1 for c in nonred2 if q_add(Q1, q_dot(c, v)) == Q0) == 3
     ones2 = (Q1, Q1, Q1)
     bind2 = [m for m in moms2 if q_add(Q1, q_dot(m, ones2)) == Q0]
     assert len(bind2) == 1 and rank_q_sqrt2(bind2) == 1  # dim F_2 = 2
     f2_verts = [v for v in verts2 if v[2] == Q1]
     assert len(f2_verts) == 4
+    # Verify exact 1 x 3 rectangle coordinates of F_2: +-(sqrt2, sqrt2/2, 1) and +-(sqrt2/2, sqrt2, 1)
+    h_s2 = (F0, HALF)
+    expected_f2 = {
+        (Q_SQRT2, h_s2, Q1), (h_s2, Q_SQRT2, Q1),
+        (q_neg(h_s2), q_neg(Q_SQRT2), Q1), (q_neg(Q_SQRT2), q_neg(h_s2), Q1),
+    }
+    assert set(f2_verts) == expected_f2
+    e1 = tuple(q_sub(a, b) for a, b in zip((h_s2, Q_SQRT2, Q1), (Q_SQRT2, h_s2, Q1)))
+    e2 = tuple(q_sub(a, b) for a, b in zip((q_neg(Q_SQRT2), q_neg(h_s2), Q1), (h_s2, Q_SQRT2, Q1)))
+    assert q_dot(e1, e2) == Q0 and q_dot(e1, e1) == Q1 and q_dot(e2, e2) == (Fraction(9), F0)
 
     # t = 3 exact DD
     tot3, moms3 = a_moments_from_stabilizers(3, bases3)
     assert tot3 == 1080 and len(moms3) == 89
+    assert (Q0,) * 7 in moms3  # trivial zero functional
     verts3 = double_description_exact(3, moms3)
     orbits3 = classify_bt_orbits(3, verts3)
     orbit_sizes = sorted(len(m) for m in orbits3.values())
@@ -742,6 +783,36 @@ def check_theorems_2_and_3(bases3, bases4):
                 scale_fac = ((b_prob * (1.0 - b_prob)) ** j) / 4.0
                 worst = max(worst, abs(direct - scale_fac * pred))
     assert worst < 1e-12
+
+    # Exact Q(zeta_8) verification of T-gadget Kraus dephasing cancellation:
+    # sum_{b in {0,1}} D_b(T)^dag O D_b(T^perp) == 0 for every 1-qubit Pauli O in {I, X, Y, Z}.
+    Z0, Z1, Z_ZETA, Z_I = (F0, F0, F0, F0), (F1, F0, F0, F0), (F0, F1, F0, F0), (F0, F0, F1, F0)
+    Z_MZETA = (F0, -F1, F0, F0)
+    Z_MI = (F0, F0, -F1, F0)
+    Z_M1 = (-F1, F0, F0, F0)
+    # Unnormalized by 1/sqrt(2): D0(T)=T, D1(T)=zeta*T, D0(T^perp)=ZT, D1(T^perp)=-zeta*ZT
+    mat_t = ((Z1, Z0), (Z0, Z_ZETA))
+    mat_zt = ((Z1, Z0), (Z0, Z_MZETA))
+    def mat_scale(s, m):
+        return tuple(tuple(z_mul(s, x) for x in row) for row in m)
+    def mat_dag(m):
+        return tuple(tuple(z_conj(m[c][r]) for c in range(2)) for r in range(2))
+    def mat_mul(a, b):
+        return tuple(tuple(z_add(z_mul(a[r][0], b[0][c]), z_mul(a[r][1], b[1][c])) for c in range(2)) for r in range(2))
+    d_t = [mat_t, mat_scale(Z_ZETA, mat_t)]
+    d_tp = [mat_zt, mat_scale(Z_MZETA, mat_zt)]
+    paulis_1q = [
+        ((Z1, Z0), (Z0, Z1)),
+        ((Z0, Z1), (Z1, Z0)),
+        ((Z0, Z_MI), (Z_I, Z0)),
+        ((Z1, Z0), (Z0, Z_M1)),
+    ]
+    for op in paulis_1q:
+        t0 = mat_mul(mat_mul(mat_dag(d_t[0]), op), d_tp[0])
+        t1 = mat_mul(mat_mul(mat_dag(d_t[1]), op), d_tp[1])
+        for r in range(2):
+            for c in range(2):
+                assert z_add(t0[r][c], t1[r][c]) == Z0
 
     print("[PASS] Theorems 2 & 3: n=1, m=3 exact solution dims by T-count = "
           f"{dims_m3} (rigid=6 for k<=2, breaks to 7 at k=3, 8 at k=5); "
