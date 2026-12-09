@@ -338,7 +338,7 @@ def double_description_exact(t, moms):
     seen_ineq = set(box_ineqs)
     seen_ineq.add(tuple(Q0 for _ in range(dim)))
     extra = [m for m in moms if m not in seen_ineq]
-    extra.sort(key=lambda m: -sum(q_float(x) ** 2 for x in m))
+    extra.sort(key=lambda m: -sum(x[0] * x[0] + 2 * x[1] * x[1] for x in m))
 
     n_ineqs = len(box_ineqs)
     for m in extra:
