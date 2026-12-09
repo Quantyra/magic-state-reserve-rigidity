@@ -1,0 +1,62 @@
+{
+  "title": "Reserve Rigidity of Magic-State Lambda-Polytopes under Adaptive Clifford-Gadget Computation",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "We establish static and dynamic rigidity theorems for the phase-point Lambda-polytopes of Zurel, Okay, and Raussendorf under adaptive Clifford+T computation. In the A-dephased diagonal slice, exact Q(sqrt(2)) Double Description yields 8 vertices (1 orbit) at m=2 and 176 vertices (8 orbits, with odd-prime denominators {3,7,11} in 104 vertices) at m=3, while the full Lambda_3 minimal face through rho_+^3 has exact dimension 39 (rank 24/63). For every m >= 3, the minimal A-dephased face through rho_+^m collapses to the exact 1-dimensional Galois segment X(c) with 1 < gamma_m <= 1 + 2/((sqrt(2)+1)^(2m)-1) (exact gamma_3=5*sqrt(2)/7, gamma_4=17*sqrt(2)/24), forcing exponentially tight single-sample concentration. Dynamically, whenever a Clifford+T state phi=U|0^n> of T-count k sits alongside m >= max(3, k+1) untouched magic reserve qubits, the reserve-A-dephased image of any supported Lambda_{n+m} component is locked to Y_+ x rho_+^m + Y_- x rho_-^m with orthogonal complements killed identically (exact affine face dimension 2^(n+2)-3, linear dimension 2^(n+2)-2). Extra reserve padding m >= k+2j exponentially suppresses cross terms as 1/(2((1+sqrt(2))^j - (1+sqrt(2))^-j)) (tight at n=1, m=3 with exact feasible square (5*sqrt(2)-7)/2), locking every adaptive gadget continuation bias to alpha*p + beta*sigma(p) + eps. Exhaustive Q(sqrt(2)) checks over all 1,080 (m=2) and 36,720 (m=3) stabilizer states prove sharpness of both m >= 3 and m >= k+1.<p>Ordinary BPP versus BQP remains open. Nothing here bounds general classical simulation algorithms that do not maintain a Lambda-polytope state. This is an informal AI-assisted mathematical preprint with executable exact checks, not Lean certification or human peer review.</p>",
+  "creators": [
+    {
+      "name": "Fredriksen, Daniel",
+      "affiliation": "Quantyra Inc.",
+      "orcid": "0009-0002-9123-7435"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "version": "1.0.0",
+  "keywords": [
+    "quantum computation with magic states",
+    "Lambda polytopes",
+    "hidden variable models",
+    "Clifford+T circuits",
+    "contextuality",
+    "quantum simulation"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.48550/arXiv.2004.01992",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.2104.05822",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.2110.12318",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.2305.17287",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.2307.16034",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.2312.10734",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "https://github.com/Quantyra/magic-state-reserve-rigidity/tree/v1.0.0",
+      "scheme": "url",
+      "relation": "isSupplementedBy"
+    }
+  ],
+  "doi": "10.5281/zenodo.24992204",
+  "publication_date": "2026-12-08"
+}

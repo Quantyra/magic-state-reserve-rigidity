@@ -1,6 +1,6 @@
 # Reserve Rigidity of Magic-State $\Lambda$-Polytopes under Adaptive Clifford-Gadget Computation
 
-Daniel Fredriksen, Quantyra Inc. · [Manuscript](manuscript.pdf) · [LaTeX source](manuscript.tex)
+Daniel Fredriksen, Quantyra Inc. (ORCID [0009-0002-9123-7435](https://orcid.org/0009-0002-9123-7435)) · [Manuscript](manuscript.pdf) · [LaTeX source](manuscript.tex) · DOI: [10.5281/zenodo.24992204](https://doi.org/10.5281/zenodo.24992204)
 
 This preprint establishes exact facial rigidity theorems for the Zurel–Okay–Raussendorf $\Lambda$-polytopes $\Lambda_N$ along magic-state tensor powers $\rho_+^{\otimes m}$ and along intermediate states $|\varphi\rangle\langle\varphi| \otimes \rho_+^{\otimes m}$ of adaptive Clifford+$T$ gadget computations:
 
