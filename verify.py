@@ -76,10 +76,6 @@ def q_dot(u, v):
     return acc
 
 
-def q_float(x):
-    return float(x[0]) + float(x[1]) * math.sqrt(2.0)
-
-
 def rank_q_sqrt2(rows):
     pivots = {}
     for row in rows:
