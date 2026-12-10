@@ -1,0 +1,110 @@
+{
+  "paper_slug": "magic-state-reserve-rigidity",
+  "version": "1.0.0",
+  "recorded_utc": "2026-12-10T07:44:14.954493+00:00",
+  "method": "Separate provider-native AI reviews (AGY Gemini 4 Hydrogen High for resources and reproducibility with live `python -B -W error verify.py` execution; Claude Fable 5.2 for proofs and quantifiers; Grok 4.7 for adversarial scope and primary-literature verification). Agent review is not human peer review, Lean certification, or novelty certification. Native `modelUsage` keys are recorded where reported by the CLI; configured AGY model labels are not independent server attestations.",
+  "reviewed_mathematical_snapshot_commit": "ad0de8a67e820884a01f16a4943a17623a36e3da",
+  "reviewed_source_files_sha256": {
+    ".gitattributes": "3131783d82f971e1a661deab7c0888410a6cdf225968b5a0989816e70a1878c6",
+    ".gitignore": "b2c0e0e54979e75cc2929ab14d3cd72c06cdd84c0f781455889a54f0fa8ac9c6",
+    ".zenodo.json": "8aa01db64e9d0382aced4037f0db2f8ebf0882ece1490c211df06b7028f5fca1",
+    "CITATION.cff": "b3b886f5c43df85f44354c81b0427ea153704f759d2e1dce70d985dca76aca94",
+    "LICENSE": "02ebe535bd31a7e7010e24893e0de8e962a0949e190f8e2c16706116288629cc",
+    "README.md": "7f364471f54e8bc9752378ff0c2173dd839d90f9af8421825876690434aa8390",
+    "manuscript.pdf": "ae935822d29e00a2a65d1bfcc4dc9df72ae5463fbbb0701637a24992479ada57",
+    "manuscript.tex": "9daf75e8d7faaceeae63c7c0c68dd4aabd99b07de4c6c3f01cf7231f09ed9b94",
+    "verify.py": "4e983c7107ddd8a82672d5968ac1d771e202dfadd1f0bafdf4b1d7bf87809d0b"
+  },
+  "root_commit_binding": "Every reviewed mathematical, verification, PDF, and metadata file matches exact committed Git blob bytes at `reviewed_mathematical_snapshot_commit` and remains byte-for-byte unchanged in `v1.0.0`.",
+  "reports": [
+    {
+      "role": "agy",
+      "round": "round-12",
+      "verdict": "GO-WITH-NOTES",
+      "report": "reviews/agy-round-12.md",
+      "source_candidate_commit": "ad0de8a67e820884a01f16a4943a17623a36e3da",
+      "matches_final_mathematical_snapshot": true,
+      "configured_model": "gemini-4-hydrogen-high",
+      "native_reported_model_usage_keys": [],
+      "original_report_sha256": "28669d78d00c761f23be57fae3faeb6c0f66d48df4248eb19343d4d6d46037aa",
+      "public_report_sha256": "854c4de1bd93d08923f2f04a64c25baa8c76658d842d7117f1f28044c2e9e177",
+      "prompt_sha256": "083f911576577bff4719b1f9693718a98ee64aa3d31e887645ca4ef9ab69fcbe",
+      "exit_code": 0,
+      "start_utc": "2026-12-09T19:09:40.897648+00:00",
+      "end_utc": "2026-12-09T19:13:35.105054+00:00"
+    },
+    {
+      "role": "fable",
+      "round": "round-12",
+      "verdict": "GO-WITH-NOTES",
+      "report": "reviews/fable-round-12.md",
+      "source_candidate_commit": "ad0de8a67e820884a01f16a4943a17623a36e3da",
+      "matches_final_mathematical_snapshot": true,
+      "configured_model": "claude-fable-5-2 (alias: fable)",
+      "native_reported_model_usage_keys": [
+        "claude-fable-5-2"
+      ],
+      "original_report_sha256": "53a12b7f3c73cca747e28633c036f01e6d392495c630820a4a0b27c9552f0461",
+      "public_report_sha256": "d43ed95668a3e59f2d520a873094f954598d15847dfb03b4db96b658ab47eaac",
+      "prompt_sha256": "89f8ecb9477887373ca155d8e13d5bd36a0de5bf9260a598588b5c8b850378f1",
+      "exit_code": 0,
+      "start_utc": "2026-12-09T19:09:43.714082+00:00",
+      "end_utc": "2026-12-09T19:23:09.619628+00:00"
+    },
+    {
+      "role": "grok",
+      "round": "round-06",
+      "verdict": "GO-WITH-NOTES",
+      "report": "reviews/grok-round-06.md",
+      "source_candidate_commit": "b41d3c840ef43c459be2ce614d54986f068370f6",
+      "matches_final_mathematical_snapshot": false,
+      "configured_model": "grok-4.7 (effort=medium)",
+      "native_reported_model_usage_keys": [
+        "grok-4.7-build"
+      ],
+      "original_report_sha256": "a2df50045de3344f6e487ed6c13d93c0bb6cc2827c349c649daa56ab47ef6d9e",
+      "public_report_sha256": "42b6e6e16faa67bc7e58c1d9db762a3679f3d2cbdf4dbb75fc38d2afa5d6bce5",
+      "prompt_sha256": "97998697ea78bbe0178c9e45db50c4e2c654044c1065e9fd1a16956ca43207e8",
+      "exit_code": 0,
+      "start_utc": "2026-12-09T06:18:13.929150+00:00",
+      "end_utc": "2026-12-09T06:24:26.778192+00:00"
+    }
+  ],
+  "grok_round_11_probe_receipt": {
+    "role": "grok",
+    "round": "round-11",
+    "candidate_commit": "30588f1c867b53e4ac9c038cd102b194d035c0fd",
+    "configured_model": "grok-4.7 (effort=high)",
+    "exit_code": 1,
+    "http_status": 402,
+    "error_summary": "API error (status 402 Payment Required): Grok Build usage balance exhausted",
+    "prompt_sha256": "9e0138146a67d7ea2430aa7243510e1815a04a35b3c5d21eec2c92d705ba0492",
+    "start_utc": "2026-12-09T18:35:21.209265+00:00",
+    "end_utc": "2026-12-09T18:35:46.491093+00:00"
+  },
+  "grok_carry_forward_disclosure": {
+    "status": "CARRIED_FORWARD_FROM_ROUND_06_BY_OWNER_AUTHORIZATION",
+    "fresh_round_12_grok_claimed": false,
+    "grok_reviewed_commit": "b41d3c840ef43c459be2ce614d54986f068370f6",
+    "final_mathematical_snapshot_commit": "ad0de8a67e820884a01f16a4943a17623a36e3da",
+    "commits_after_grok_round_06": [
+      "ad0de8a Round-12 surgical polish: qualify abstract/README/metadata bounds, verify 6-basis kernel span, tighten proof wording",
+      "30588f1 Round-11: resolve all Fable/AGY notes (independent 1-skeleton completeness proof, 8q Clifford check, backward induction, relint support)",
+      "c17b2fa Resolve all Round-07 Fable and AGY review notes for v1.0.0 certification",
+      "09265cc Resolve all Round-06 review notes for final v1.0.0 certification"
+    ],
+    "diff_summary": "Between Grok Round-06 (commit b41d3c840ef4) and the certified Round-12 snapshot (commit ad0de8a67e82), commits 09265cc..ad0de8a resolved every Grok Round-06 finding (vertices of Lambda_N in abstract, carried-by-2N^2+3N-bit-label phrasing for [zor24], (n,3,2) scenario and strict n>=2 containment for [oyi24], at-n=1 qualifier in README, and adding Raussendorf et al. 2020 [rbt+20] and Bravyi-Kitaev 2005 [bk05] as background citations), added an independent algorithm-free exact Q(sqrt(2)) 1-skeleton edge-shooting completeness certificate for Lambda_2^diag and Lambda_3^diag alongside non-presorted reversed DD invariance, added an explicit 8-qubit Clifford test-state check (n=2, x=11, k=1, j=2, s=1) and exact 6-basis rigid-family spanning check at n=1, m=3, k=0,1,2 in verify.py, formalized the backward structural induction for D_A(O_C)=O_C and relative-interior support for nonzero cross terms, and qualified abstract/README/.zenodo.json hypotheses (m>=max(3,k+2j), single-use b-independent adaptive T-gadget continuation, 1<gamma_m<=gamma_m^prod). Grok 4.7 did NOT re-review these Round-07..12 diffs because Grok Build returned HTTP 402 Payment Required on Round 11; all Round-07..12 changes were fully audited by AGY Gemini 4 Hydrogen High (Round 12) and Claude Fable 5.2 (Round 12) with 0 blockers and 0 majors.",
+    "publication_authority": {
+      "owner": "Daniel Fredriksen (Research Owner)",
+      "option": "Option B",
+      "date_local_hst": "2026-12-09",
+      "recorded_utc": "2026-12-10T07:44:14.954493+00:00",
+      "scope": "Publish certified Round-12 standalone preprints with AGY Round-12 and Claude Fable 5.2 Round-12 passing on the exact final snapshot (0 blockers, 0 majors), carrying Grok 4.7 Round-06 forward with full transparent disclosure of Round-07..12 diffs and Round-11 HTTP 402 receipts."
+    }
+  },
+  "reserved_doi": "10.5281/zenodo.24992204",
+  "concept_doi": "10.5281/zenodo.24992203",
+  "ordinary_BPP_vs_BQP": "OPEN",
+  "formal_status": "Informal AI-assisted mathematical preprint with executable Python checks; no Lean formalization or human peer review.",
+  "clock": "UTC timestamps on 2026-12-10 correspond to Hawaii Standard Time (UTC-10) on 2026-12-09; manuscript SOURCE_DATE_EPOCH=1796688000 corresponds to 2026-12-08T00:00:00Z."
+}
